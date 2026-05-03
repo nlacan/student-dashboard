@@ -1,3 +1,5 @@
+-- TABLE SETUP
+
 DROP TABLE IF EXISTS HabitLog CASCADE;
 DROP TABLE IF EXISTS Habit CASCADE;
 DROP TABLE IF EXISTS StudySession CASCADE;
@@ -7,12 +9,10 @@ DROP TABLE IF EXISTS StudentCourse CASCADE;
 DROP TABLE IF EXISTS Course CASCADE;
 DROP TABLE IF EXISTS Student CASCADE;
 
--- TABLES
-
 -- Student profiles
 CREATE TABLE Student (
     username TEXT PRIMARY KEY,
-    student_id INTEGER UNIQUE,
+    student_id BIGINT UNIQUE,
     first_name TEXT,
     last_name TEXT,
     birthdate DATE,
@@ -20,9 +20,10 @@ CREATE TABLE Student (
     program_name TEXT
 );
 
--- Available courses information (prepopulated)
+-- Available courses
 -- Options: Computer Science B.S., Biology B.S., Art B.A.,
 --          Economics B.A., Political Science B.A.
+-- Small selection for simplicity
 CREATE TABLE Course (
     course_id TEXT PRIMARY KEY,
     course_name TEXT NOT NULL,
@@ -33,7 +34,7 @@ CREATE TABLE Course (
     end_time TIME
 );
 
--- Students enrolled in which courses
+-- Enrollments
 CREATE TABLE StudentCourse (
     username TEXT,
     course_id TEXT,
@@ -42,7 +43,7 @@ CREATE TABLE StudentCourse (
     FOREIGN KEY (course_id) REFERENCES Course(course_id)
 );
 
--- Assignnments
+-- Assignments
 CREATE TABLE Assignment (
     username TEXT,
     assignment_name TEXT,
@@ -90,6 +91,7 @@ CREATE TABLE HabitLog (
     PRIMARY KEY (username, habit_name, logged),
     FOREIGN KEY (username, habit_name)
         REFERENCES Habit(username, habit_name)
+        ON DELETE CASCADE
 );
 
 -- Study session logs
@@ -103,7 +105,8 @@ CREATE TABLE StudySession (
     FOREIGN KEY (course_id) REFERENCES Course(course_id)
 );
 
--- Populate Course with selection of available courses (small selection for simplicity)
+-- Populate Course with selection of available courses
+-- Small selection for simplicity
 INSERT INTO Course (course_id, course_name, professor, room, days, start_time, end_time)
 VALUES
 
