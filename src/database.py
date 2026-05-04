@@ -1,8 +1,7 @@
 import psycopg
 
+# Database connections and queries
 class DatabaseService:
-
-    # Initialize instance connection and cursor
     def __init__(self):
         
         # Open connection

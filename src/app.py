@@ -21,6 +21,8 @@ def main():
     dashboard = DashboardService(db)
     actions = UserActionsService(db)
 
+    actions.sync_external_catalog()
+
     cli = CLIService(auth, dashboard, profile, actions)
     
     cli.run()

@@ -3,6 +3,7 @@ import subprocess
 import psycopg
 from psycopg import errors
 
+# Input and output handling
 class CLIService:
     def __init__(self, auth_service, dashboard_service, profile_service, actions_service):
         self.auth = auth_service
@@ -19,6 +20,7 @@ class CLIService:
             print("===============================================\n")
             choice = self.show_auth_menu()
 
+            # Main user menu
             if choice == "1":
                 self.clear_screen()
                 loginSuccess = self.handle_login()
@@ -49,6 +51,7 @@ class CLIService:
                 input("\nPress any key to continue...")
                 self.clear_screen()
 
+    # Get choice from user
     def show_auth_menu(self):
         print("Select an option:")
         print("[1] Login to existing account")
@@ -57,6 +60,7 @@ class CLIService:
 
         return input("> ")
 
+    # Login user using authenticator service
     def handle_login(self):
         print("===== LOGIN =====\n")
         username = input("Enter username: ")
@@ -74,6 +78,7 @@ class CLIService:
         self.clear_screen()
         return False
     
+    # Complete profile if current user logged in but has an empty profile
     def handle_post_login(self):
         self.clear_screen()
 
@@ -83,6 +88,7 @@ class CLIService:
 
         self.dashboard_loop()
     
+    # Register user using authenticator service
     def handle_register(self):
         print("=====REGISTER=====\n")
         username = input("Choose a username: ")
@@ -96,6 +102,7 @@ class CLIService:
 
         return registerSuccess
     
+    # Complete user's profile (only for newly registered users)
     def handle_complete_profile(self, username):
         print("=====COMPLETE PROFILE=====\n")
 
@@ -135,11 +142,13 @@ class CLIService:
         )
 
         print("\nProfile completed successfully!")
-        input("\nPress Enter to continue...")
+        input("\nPress any key to continue...")
 
+    # Clear screen helper for readability
     def clear_screen(self):
         subprocess.run("cls" if os.name == "nt" else "clear", shell=True)
 
+    # Weekly dashboard
     def dashboard_loop(self):
         running = True
 
@@ -148,7 +157,7 @@ class CLIService:
 
             print("===== STUDENT DASHBOARD =====\n")
 
-            # Metrics
+            # Productivity metrics
             assignments = self.dashboard.get_unfinished_assignments_count(self.current_user)
             assessments = self.dashboard.get_upcoming_assessments_count(self.current_user)
             study_hours = self.dashboard.get_total_study_hours(self.current_user)
@@ -173,16 +182,19 @@ class CLIService:
             print(f"Most Productive Day:    {most_productive_day or 'No sessions yet'}\n")
 
             # Top 5 tasks
-            print("TOP TASKS")
+            print("THIS WEEK'S TOP ASSIGNMENTS")
             print("----------------------")
             tasks = self.dashboard.get_top_tasks(self.current_user)
 
-            for t in tasks:
-                print(f"{t[1]} ({t[0]}) - {t[2]}")
+            if not tasks:
+                print("No tasks tracked yet.")
+            else:
+                for t in tasks:
+                    print(f"{t[1]} ({t[0]}) - {t[2]}")
 
             print()
 
-            # In progress habits
+            # 5 in progress habits
             print("HABITS IN PROGRESS")
             print("----------------------")
             habits = self.dashboard.get_habits_in_progress(self.current_user)
@@ -208,6 +220,7 @@ class CLIService:
 
             choice = input("\n> ")
 
+            # Handle user action
             if choice == "1":
                 self.manage_courses()
             elif choice == "2":
@@ -224,6 +237,7 @@ class CLIService:
                 self.logout()
                 running = False
 
+    # Add, delete, or update assignments
     def manage_assignments(self):
         self.clear_screen()
         print("===== MANAGE ASSIGNMENTS =====\n")
@@ -253,8 +267,9 @@ class CLIService:
                     self.actions.update_assignment_status(self.current_user, target[2], target[1], 'finished')
             except (ValueError, IndexError):
                 print("Invalid selection.")
-                input("Press enter...")
+                input("Press any key to continue...")
 
+    # Add assessments
     def manage_assessments(self):
         self.clear_screen()
         print("===== MANAGE ASSESSMENTS =====\n")
@@ -275,6 +290,7 @@ class CLIService:
             priority = input("Study Priority (HIGH/MEDIUM/LOW): ").upper()
             self.actions.add_assessment(self.current_user, c_id, name, desc, a_type, date, priority)
 
+    # Add, log, or delete habits
     def manage_habits(self):
         self.clear_screen()
         print("===== MANAGE HABITS =====\n")
@@ -293,7 +309,7 @@ class CLIService:
                 self.actions.add_habit(self.current_user, name, goal)
             else:
                 print("Goal must be greater than 0.")
-                input("Press enter...")
+                input("Press any key to continue...")
         elif cmd == 'L':
             try:
                 idx = int(input("Enter number to log: ")) - 1
@@ -301,15 +317,16 @@ class CLIService:
                 self.actions.log_habit_progress(self.current_user, habits[idx][1], amt)
             except (ValueError, IndexError):
                 print("Invalid input.")
-                input("Press enter...")
+                input("Press any key to continue...")
         elif cmd == 'D':
             try:
                 idx = int(input("Enter number to delete: ")) - 1
                 self.actions.delete_habit(self.current_user, habits[idx][1])
             except (ValueError, IndexError):
                 print("Invalid selection.")
-                input("Press enter...")
+                input("Press any key to continue...")
 
+    # Add or delete study sessions
     def manage_study_sessions(self):
         self.clear_screen()
         print("===== MANAGE STUDY SESSIONS =====\n")
@@ -332,13 +349,13 @@ class CLIService:
                 self.actions.delete_study_log(self.current_user, logs[idx][1])
             except (ValueError, IndexError):
                 print("Invalid selection.")
-                input("Press enter...")
+                input("Press any key to continue..")
 
+    # Add/delete courses or sync mock UNR course catalog
     def manage_courses(self):
             self.clear_screen()
             print("===== MY TRACKED COURSES =====\n")
             
-            # Get the list of courses the user is currently tracking
             tracked = self.dashboard.get_student_courses(self.current_user)
             
             if not tracked:
@@ -347,27 +364,46 @@ class CLIService:
                 for i, c in enumerate(tracked):
                     print(f"[{i+1}] {c[0]}")
 
-            print("\n[A] Add Course to Track | [R] Remove Course | [B] Back")
+            print("\n[A] Add Course to Track | [R] Remove Course | [S] Sync with UNR Catalog | [B] Back")
             cmd = input("> ").upper()
 
-            if cmd == 'A':
+            if cmd == 'S':
+                self.clear_screen()
+                print("===== SYNCING EXTERNAL DATA =====\n")
+                print("Accessing external UNR Course Registry...")
+
+                try:
+                    self.actions.sync_external_catalog()
+                    print("\nSuccess: Local database updated with latest catalog data.")
+                except FileNotFoundError:
+                    print("\nError: 'mock_unr_catalog.csv' not found. Please ensure the file exists.")
+                except Exception as e:
+                    print(f"\nAn error occurred: {e}")
+                
+                input("\nPress any key to continue...")
+
+            elif cmd == 'A':
                 self.clear_screen()
                 print("===== UNR COURSE CATALOG =====\n")
                 catalog = self.actions.get_all_unr_courses()
                 
-                for i, course in enumerate(catalog):
-                    print(f"[{i+1}] {course[0]}: {course[1]} (Prof. {course[2]})")
-                
-                try:
-                    choice = int(input("\nSelect # to start tracking: ")) - 1
-                    selected_id = catalog[choice][0]
-                    self.actions.track_course(self.current_user, selected_id)
-                    print(f"\nNow tracking {selected_id}!")
-                except psycopg.errors.UniqueViolation:
-                    print("\nNotice: You are already tracking this course.")
-                except (ValueError, IndexError):
-                    print("\nInvalid selection.")
-                input("\nPress Enter to continue...")
+                if not catalog:
+                    print("Catalog is empty. Please run 'Sync' [S] first.")
+                else:
+                    for i, course in enumerate(catalog):
+                        print(f"[{i+1}] {course[0]}: {course[1]} (Prof. {course[2]})")
+                    
+                    try:
+                        choice = int(input("\nSelect # to start tracking: ")) - 1
+                        selected_id = catalog[choice][0]
+                        self.actions.track_course(self.current_user, selected_id)
+                        print(f"\nNow tracking {selected_id}!")
+                    except psycopg.errors.UniqueViolation:
+                        print("\nNotice: You are already tracking this course.")
+                    except (ValueError, IndexError):
+                        print("\nInvalid selection.")
+
+                input("\nPress any key to continue...")
 
             elif cmd == 'R':
                 if not tracked:
@@ -380,9 +416,11 @@ class CLIService:
                         print(f"\nStopped tracking {target_id}.")
                     except (ValueError, IndexError):
                         print("\nInvalid selection.")
-                input("\nPress Enter to continue...")
+                
+                input("\nPress any key to continue...")
 
+    # Log user out
     def logout(self):
         self.current_user = None
         self.clear_screen()
-        print("Successfully logged out.\n")
+        print("Successfully logged out!\n")

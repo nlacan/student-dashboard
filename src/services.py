@@ -1,7 +1,9 @@
 import bcrypt
 import psycopg
 from datetime import datetime, timedelta
+import csv
 
+# User authentication
 class Authenticator:
     def __init__(self, db):
         self.db = db
@@ -97,6 +99,7 @@ class DashboardService:
     def __init__(self, db):
         self.db = db
 
+    # Current week helper
     def get_current_week_range(self):
         now = datetime.now()
         monday = now - timedelta(days=now.weekday())
@@ -105,6 +108,7 @@ class DashboardService:
         end_of_week = sunday.replace(hour=23, minute=59, second=59, microsecond=999999)
         return start_of_week, end_of_week
 
+    # Return Student's enrollments
     def get_student_courses(self, username):
         query = """
             SELECT course_id
@@ -114,6 +118,7 @@ class DashboardService:
         """
         return self.db.fetch_all(query, (username,))
 
+    # Return number of unfinished assignments
     def get_unfinished_assignments_count(self, username):
         start, end = self.get_current_week_range()
         query = """
@@ -126,6 +131,7 @@ class DashboardService:
         result = self.db.fetch_row(query, (username, start, end))
         return result[0]
 
+    # Return number of upcoming assessments
     def get_upcoming_assessments_count(self, username):
         start, end = self.get_current_week_range()
         query = """
@@ -137,6 +143,7 @@ class DashboardService:
         result = self.db.fetch_row(query, (username, start, end))
         return result[0]
 
+    # Return top 5 uncompleted tasks
     def get_top_tasks(self, username, limit=5):
         start, end = self.get_current_week_range()
         query = """
@@ -157,6 +164,7 @@ class DashboardService:
         """
         return self.db.fetch_all(query, (username, start, end, limit))
 
+    # Return 5 habits in progress
     def get_habits_in_progress(self, username, limit=5):
         start, end = self.get_current_week_range()
         query = """
@@ -180,6 +188,7 @@ class DashboardService:
         """
         return self.db.fetch_all(query, (start, end, username, limit))
 
+    # Return total study hours for the current week
     def get_total_study_hours(self, username):
         start, end = self.get_current_week_range()
         query = """
@@ -194,6 +203,7 @@ class DashboardService:
         result = self.db.fetch_row(query, (username, start, end))
         return round(result[0], 2)
 
+    # Return most productive day of the current week
     def get_most_productive_day(self, username):
         start, end = self.get_current_week_range()
         query = """
@@ -210,6 +220,7 @@ class DashboardService:
         result = self.db.fetch_row(query, (username, start, end))
         return result[0] if result else None
 
+    # Return percentage of tasks that are high priority
     def get_high_priority_tasks_percentage(self, username):
         start, end = self.get_current_week_range()
         query = """
@@ -225,14 +236,16 @@ class DashboardService:
             return 0
         return round((high / total) * 100, 2)
     
+# User actions (managing assignments, assesssments, habits, study sessions)
 class UserActionsService:
     def __init__(self, db):
         self.db = db
 
-    # Assignments
+    # Return all assignments
     def get_assignments(self, username):
         return self.db.fetch_all("SELECT * FROM Assignment WHERE username = %s", (username,))
 
+    # Add to assignments
     def add_assignment(self, username, course_id, name, desc, a_type, due, priority):
         query = """
             INSERT INTO Assignment (username, course_id, assignment_name, description, 
@@ -241,18 +254,21 @@ class UserActionsService:
         """
         self.db.write(query, (username, course_id, name, desc, a_type, due, priority))
 
+    # Delete from assignments
     def delete_assignment(self, username, course_id, name):
         query = "DELETE FROM Assignment WHERE username = %s AND course_id = %s AND assignment_name = %s"
         self.db.write(query, (username, course_id, name))
 
+    # Mark an assignment as completed
     def update_assignment_status(self, username, course_id, name, new_status):
         query = "UPDATE Assignment SET status = %s WHERE username = %s AND course_id = %s AND assignment_name = %s"
         self.db.write(query, (new_status, username, course_id, name))
 
-    # Assessments
+    # Return all assessments
     def get_assessments(self, username):
         return self.db.fetch_all("SELECT * FROM Assessment WHERE username = %s", (username,))
 
+    # Add to assessments
     def add_assessment(self, username, course_id, name, desc, a_type, date, priority):
         query = """
             INSERT INTO Assessment (username, course_id, assessment_name, description, 
@@ -261,18 +277,20 @@ class UserActionsService:
         """
         self.db.write(query, (username, course_id, name, desc, a_type, date, priority))
 
-    # Habits and log
+    # Return all habits
     def get_habits(self, username):
         return self.db.fetch_all("SELECT * FROM Habit WHERE username = %s", (username,))
 
+    # Add to habits
     def add_habit(self, username, name, goal):
         query = "INSERT INTO Habit (username, habit_name, goal, created) VALUES (%s, %s, %s, CURRENT_DATE)"
         self.db.write(query, (username, name, goal))
 
+    # Delete a habit
     def delete_habit(self, username, name):
-        # ON DELETE CASCADE handles the HabitLog entries
         self.db.write("DELETE FROM Habit WHERE username = %s AND habit_name = %s", (username, name))
 
+    # Log a habit
     def log_habit_progress(self, username, name, progress):
         query = """
             INSERT INTO HabitLog (username, habit_name, logged, progress_counter)
@@ -282,26 +300,52 @@ class UserActionsService:
         """
         self.db.write(query, (username, name, progress))
 
-    # Study sessions
+    # Return all study sessions
     def get_study_logs(self, username):
         return self.db.fetch_all("SELECT * FROM StudySession WHERE username = %s", (username,))
 
+    # Log a study session
     def add_study_log(self, username, course_id, start, end):
         query = "INSERT INTO StudySession (username, course_id, session_start, session_end) VALUES (%s, %s, %s, %s)"
         self.db.write(query, (username, course_id, start, end))
 
+    # Delete a log
     def delete_study_log(self, username, session_start):
         query = "DELETE FROM StudySession WHERE username = %s AND session_start = %s"
         self.db.write(query, (username, session_start))
 
-    # Courses
+    # Get all available courses
     def get_all_unr_courses(self):
         return self.db.fetch_all("SELECT course_id, course_name, professor FROM Course ORDER BY course_id")
 
+    # Get student's courses
     def track_course(self, username, course_id):
         query = "INSERT INTO StudentCourse (username, course_id) VALUES (%s, %s)"
         self.db.write(query, (username, course_id))
 
+    # Remove course
     def untrack_course(self, username, course_id):
         query = "DELETE FROM StudentCourse WHERE username = %s AND course_id = %s"
         self.db.write(query, (username, course_id))
+
+    # Sync mock UNR catalog
+    def sync_external_catalog(self):
+            with open('mock_unr_catalog.csv', mode='r') as file:
+                reader = csv.DictReader(file)
+                for row in reader:
+                    query = """
+                        INSERT INTO Course (course_id, course_name, professor, room, days, start_time, end_time)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (course_id) DO UPDATE SET
+                            course_name = EXCLUDED.course_name,
+                            professor = EXCLUDED.professor,
+                            room = EXCLUDED.room,
+                            days = EXCLUDED.days,
+                            start_time = EXCLUDED.start_time,
+                            end_time = EXCLUDED.end_time
+                    """
+                    params = (
+                        row['course_id'], row['course_name'], row['professor'],
+                        row['room'], row['days'], row['start_time'], row['end_time']
+                    )
+                    self.db.write(query, params)

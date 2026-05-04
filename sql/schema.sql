@@ -1,4 +1,4 @@
--- TABLE SETUP
+-- TABLE SETUP (for myself)
 
 DROP TABLE IF EXISTS HabitLog CASCADE;
 DROP TABLE IF EXISTS Habit CASCADE;
@@ -104,27 +104,3 @@ CREATE TABLE StudySession (
     FOREIGN KEY (username) REFERENCES Student(username),
     FOREIGN KEY (course_id) REFERENCES Course(course_id)
 );
-
--- Populate Course with selection of available courses
--- Small selection for simplicity
-INSERT INTO Course (course_id, course_name, professor, room, days, start_time, end_time)
-VALUES
-
-('CS135', 'Computer Science I', 'Dr A', 'WPEB130', 'MWF', '08:00', '08:50'),
-('CS202', 'Computer Science II', 'Dr B', 'WPEB130', 'T/TH', '13:30', '14:45'),
-
-('BIOL190', 'Cell and Molecular Biology', 'Dr C', 'OB101', 'MWF', '13:00', '13:50'),
-('BIOL191', 'Organismal Biology', 'Dr D', 'OB102', 'T/TH', '12:00', '13:15'),
-
-('ART101', 'Drawing', 'Dr E', 'CFA101', 'MW', '14:30', '15:45'),
-('ART107', 'Design Fundamentals', 'Dr F', 'CFA102', 'F', '09:00', '10:50'),
-
-('ECON102', 'Principles of Microeconomics', 'Dr G', 'AB101', 'MWF', '15:00', '15:50'),
-('ECON261', 'Principles of Macroeconomics', 'Dr H', 'AB101', 'T/TH', '08:30', '09:45'),
-
-('PSC101', 'American Politics', 'Dr I', 'AB201', 'MW', '16:00', '17:15'),
-('PSC211', 'Comparative Politics', 'Dr J', 'AB202', 'T/TH', '07:30', '08:45'),
-
-('ENG101', 'Composition I', 'Dr K', 'AB301', 'MWF', '07:30', '08:20'),
-('MATH181', 'Calculus I', 'Dr L', 'AB302', 'MWF', '14:30', '15:20'),
-('MUS122', 'Survey of Jazz', 'Dr M', 'CFA103', 'T/TH', '15:00', '16:15');
