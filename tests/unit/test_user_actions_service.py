@@ -1,6 +1,5 @@
 # Unit tests for UserActionsService class
 
-import pytest
 from user_actions_service import UserActionsService
 from unittest.mock import MagicMock
 

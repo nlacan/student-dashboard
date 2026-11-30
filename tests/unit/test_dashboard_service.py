@@ -1,6 +1,5 @@
 # Unit tests for DashboardService class
 
-import pytest
 from dashboard_service import DashboardService
 from unittest.mock import MagicMock
 
