@@ -1,6 +1,3 @@
-# CS457 Final Project
-# Author: Nicole Lacanlale
-
 # UNR STUDENT PRODUCTIVITY DASHBOARD
 # The student productivity dashboard is a centralized tracking system
 # that allows users to manage and view academic activities along with 
@@ -10,8 +7,14 @@
 # Students will also be able to create a personal account where they can 
 # securely access their own information.
 
+from dotenv import load_dotenv
+load_dotenv()  # load environment variables from .env file
+
 from database import DatabaseService
-from services import Authenticator, ProfileService, DashboardService, UserActionsService
+from auth_service import Authenticator
+from profile_service import ProfileService
+from dashboard_service import DashboardService
+from user_actions_service import UserActionsService
 from ui import CLIService
 
 def main():

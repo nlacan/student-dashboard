@@ -1,15 +1,16 @@
 import psycopg
+import os
 
 # Database connections and queries
 class DatabaseService:
     def __init__(self):
         
-        # Open connection
+        # Open connection using environment variables instead of hardcoded values
         self.conn = psycopg.connect(
-            host="localhost",
-            dbname="student_dashboard",
-            user="nlacanlale",
-            password="phaidei"
+            host= os.environ.get("DB_HOST", "localhost"),
+            dbname= os.environ.get("DB_NAME", "student_dashboard"),
+            user= os.environ.get("DB_USER"),
+            password= os.environ.get("DB_PASSWORD")
         )
 
         # Make cursor
