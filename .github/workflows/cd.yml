@@ -1,0 +1,62 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  build-and-release:
+    # check that the CI successfully finished
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+
+    # permission to create a release
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          # build from the same commit triggering the CI
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      # bundle python code into a single executable using pyinstaller (main and all dependencies)
+      - name: Build executable
+        run: |
+          pyinstaller --onefile --name student-dashboard src/app.py
+
+      # executable contains other files needed to run, packaged into a zip
+      - name: Package release
+        run: |
+          mkdir release
+          cp dist/student-dashboard release/
+          cp mock_unr_catalog.csv release/
+          cp sql/schema_dump.sql release/
+          cd release && zip -r ../student-dashboard-${{ github.run_number }}.zip . && cd ..
+
+      # make github release
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Release v1.0.${{ github.run_number }}
+          files: student-dashboard-${{ github.run_number }}.zip
+          body: |
+            The automated build from commit ${{ github.event.workflow_run.head_sha }}.
+
+            This requires a running Postgres instance. Set DB_HOST, DB_NAME, DB_USER,
+            DB_PASSWORD as environment variables in .env before running, and use the included
+            schema_dump.sql to initialize a fresh database.
