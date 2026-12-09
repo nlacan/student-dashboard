@@ -7,14 +7,14 @@ on:
     branches: [main]
 
 jobs:
-  build-and-release:
+  build:
     # check that the CI successfully finished
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-
-    # permission to create a release
-    permissions:
-      contents: write
+    # build on both linux and mac so the executable works on either
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout code
@@ -45,7 +45,30 @@ jobs:
           cp dist/student-dashboard release/
           cp mock_unr_catalog.csv release/
           cp sql/schema_dump.sql release/
-          cd release && zip -r ../student-dashboard-${{ github.run_number }}.zip . && cd ..
+          cd release && zip -r ../student-dashboard-${{ matrix.os }}-${{ github.run_number }}.zip . && cd ..
+
+      # save this os's zip so the release job can grab it after both os builds finish
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-dashboard-${{ matrix.os }}
+          path: student-dashboard-${{ matrix.os }}-${{ github.run_number }}.zip
+
+  release:
+    # wait for both the linux and mac builds to finish before releasing
+    needs: build
+    runs-on: ubuntu-latest
+
+    # permission to create a release
+    permissions:
+      contents: write
+
+    steps:
+      # pull down both os zips that were uploaded in the build job
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
 
       # make github release
       - name: Create GitHub release
@@ -53,9 +76,11 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Release v1.0.${{ github.run_number }}
-          files: student-dashboard-${{ github.run_number }}.zip
+          files: artifacts/**/*.zip
           body: |
             The automated build from commit ${{ github.event.workflow_run.head_sha }}.
+
+            Includes builds for Linux and macOS.
 
             This requires a running Postgres instance. Set DB_HOST, DB_NAME, DB_USER,
             DB_PASSWORD as environment variables in .env before running, and use the included
