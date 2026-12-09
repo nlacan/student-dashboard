@@ -82,6 +82,7 @@ jobs:
 
             Includes builds for Linux and macOS.
 
-            This requires a running Postgres instance. Set DB_HOST, DB_NAME, DB_USER,
-            DB_PASSWORD as environment variables in .env before running, and use the included
-            schema_dump.sql to initialize a fresh database.
+            This requires a running Postgres instance. Export DB_HOST, DB_NAME, DB_USER,
+            and DB_PASSWORD as environment variables in your shell before running (e.g.
+            `export DB_HOST=localhost`), and use the included schema_dump.sql to initialize
+            a fresh database.
