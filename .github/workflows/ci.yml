@@ -56,4 +56,9 @@ jobs:
         # stop job if any tests fail
         - name: Run tests with coverage
           run: |
-            python -m pytest tests/unit tests/integration --cov=src --cov-report=term-missing -v
+            set -o pipefail
+            python -m pytest tests/unit tests/integration --cov=src --cov-report=term-missing -v | tee /tmp/pytest-output.txt
+            echo "## Coverage Report" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat /tmp/pytest-output.txt >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
