@@ -41,6 +41,6 @@ class ProfileService:
         """, (username,))
 
         if not row:
-            return True
+            return False
 
         return all(row)

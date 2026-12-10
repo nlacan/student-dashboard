@@ -16,7 +16,7 @@ class CLIService:
         running = True
 
         while running:
-            print("\nWelcome to the UNR Productivity Dashboard!\n")
+            print("\nWelcome to the UNR Productivity Dashboard V2!\n")
             print("===============================================\n")
             choice = self.show_auth_menu()
 
